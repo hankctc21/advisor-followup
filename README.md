@@ -13,6 +13,12 @@
 
 브라우저 시연은 계정별 로컬 저장소를 사용하며 임대 만료 대기를 생략합니다. API 모드는 인증된 설계사와 PostgreSQL을 사용합니다.
 
+## 코드에서 볼 지점
+
+- [업무 확정과 멱등키 검증](src/main/kotlin/board/Board.kt): 요청을 다시 보내도 알림 접수를 늘리지 않는 조건.
+- [알림 인수와 완료 확인](src/main/kotlin/board/Worker.kt): 수신은 끝났지만 완료 갱신 전 중단된 경우의 복구 경로.
+- [브라우저 검증](tests/browser.cjs)과 [서버 검증](tests/server_smoke.py): 데모 시뮬레이션과 실제 DB 기반 검증을 구분합니다.
+
 ## 구현
 
 | 영역 | 기술과 선택 |
@@ -40,7 +46,7 @@ http://127.0.0.1:8080 에서 advisor-a 또는 advisor-b로 로그인합니다. �
 ## 검증
 
 - Node 22+에서 `node --test tests/logic.test.cjs`로 초안, 날짜, 멱등성, 통계, 인수 및 계정 분리를 확인합니다.
-- Chrome과 Playwright가 있는 환경에서 `node tests/browser.cjs`로 시연 화면의 버튼을 조작하고 캡처를 갱신합니다.
+- Chrome과 Playwright가 있는 환경에서 `node tests/browser.cjs`로 시연 화면의 버튼을 조작하고 캡처를 갱신합니다. Chromium 경로는 `CHROME_BIN`, 별도 캡처 폴더는 `BOARD_SCREEN_DIR`로 지정할 수 있습니다.
 - 서버가 준비되면 실행 셸에도 ADVISOR_PASSWORD와 SECOND_PASSWORD를 설정하고 `python tests/server_smoke.py`를 실행합니다. 동시 요청 4회, 충돌, 다른 계정의 접근, DB 기반 전달 완료를 검증합니다.
 - 워커 강제 중단 검증은 별도의 비어 있는 테스트 스택에서 실행합니다. 두 워커를 ACK_DELAY_MS=20000으로 기동한 뒤 `python tests/server_smoke.py --failover`를 실행합니다. A의 수신 기록을 관측한 후 A를 종료하고 B를 시작해 동일 업무를 인수하는지 판정합니다. 종료 시 두 워커를 다시 시작합니다.
 - k6 스크립트 `k6 run tests/load.js`는 기본 초당 5개 업무를 1분간 접수하고 같은 키로 재요청합니다. RATE·DURATION으로 변경할 수 있습니다. 통과 기준은 응답 ID 일치, 실패 요청 및 누락된 반복 0입니다. 설정값은 시험 목표입니다.
