@@ -5,12 +5,12 @@ const {pathToFileURL} = require("node:url");
 const {mkdirSync} = require("node:fs");
 const assert = require("node:assert/strict");
 (async()=>{
-  const browser=await chromium.launch({channel:"chrome",headless:true});
+  const browser=await chromium.launch({...(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN}:{channel:"chrome"}),headless:true});
   try {
     const page=await browser.newPage({viewport:{width:1210,height:920},deviceScaleFactor:1});
     const errors=[];
     page.on("pageerror",e=>errors.push(e.message));
-    const target=resolve(__dirname,"../docs/screens");
+    const target=process.env.BOARD_SCREEN_DIR||resolve(__dirname,"../docs/screens");
     mkdirSync(target,{recursive:true});
     const shot=name=>page.screenshot({path:resolve(target,name+".png"),fullPage:true});
     const click=name=>page.getByRole("button",{name,exact:true}).first().click();
